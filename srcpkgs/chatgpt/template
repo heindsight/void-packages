@@ -1,0 +1,34 @@
+# Template file for 'chatgpt'
+pkgname=chatgpt
+version=26.1218.51550
+revision=1
+archs="x86_64"
+create_wrksrc=yes
+depends="bubblewrap glib gtk+3 libGL libnotify libsecret python3 xdg-utils xz"
+short_desc="ChatGPT desktop app by OpenAI"
+maintainer="Heinrich Kruger <heindsight@kruger.dev>"
+license="custom:Proprietary"
+homepage="https://chatgpt.com/download/"
+distfiles="https://persistent.oaistatic.com/codex-app-prod/linux/deb/pool/main/c/chatgpt/chatgpt_${version}_amd64.deb"
+checksum=cb236399f84e7c71f5507bf3c5f1bebed5e1d23e69c941ffd336899a00444201
+repository=nonfree
+restricted=yes
+nostrip=yes
+noshlibprovides=yes
+# Electron loads these optional desktop integration libraries only on KDE.
+skiprdeps="/opt/chatgpt/libqt5_shim.so /opt/chatgpt/libqt6_shim.so"
+
+do_install() {
+	vmkdir opt
+	vcopy usr/lib/chatgpt opt
+	vmkdir usr/bin
+	ln -s /opt/chatgpt/codex-launcher "${DESTDIR}/usr/bin/chatgpt"
+
+	vinstall usr/share/applications/chatgpt.desktop 644 usr/share/applications
+	vinstall usr/share/pixmaps/chatgpt.png 644 usr/share/pixmaps
+	vinstall usr/share/metainfo/com.openai.chatgpt.metainfo.xml 644 usr/share/metainfo
+
+	vdoc "${FILESDIR}/README.voidlinux"
+	vlicense "${FILESDIR}/DISTRIBUTION-DETAILS"
+	vlicense usr/share/doc/chatgpt/copyright Electron-LICENSE
+}

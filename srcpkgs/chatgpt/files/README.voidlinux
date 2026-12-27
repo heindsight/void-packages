@@ -1,0 +1,28 @@
+ChatGPT is installed system-wide in /opt/chatgpt. Launch it as your regular
+user with `chatgpt` or from your desktop's application menu.
+
+Authentication requires a running D-Bus session, a default web browser, and a
+Secret Service provider such as gnome-keyring or a suitably configured KWallet.
+On XFCE, install gnome-keyring and configure its PAM integration if you want
+the login keyring to unlock when you log in. See the Void Handbook:
+https://docs.voidlinux.org/config/session-management.html
+
+The desktop entry advertises the codex: URL scheme used for authentication.
+If your desktop does not select it automatically, run as your regular user:
+
+    xdg-mime default chatgpt.desktop x-scheme-handler/codex
+
+Optional dependency: git, for local repository features.
+
+Updates are managed through XBPS. Update this template's version and checksum
+and rebuild the package; do not use the guide's user-local update script for
+this installation. Building requires XBPS_ALLOW_RESTRICTED=yes in etc/conf:
+
+    ./xbps-src -r chatgpt pkg chatgpt
+    sudo xbps-install --repository=hostdir/binpkgs/chatgpt/nonfree chatgpt
+
+This package supports x86_64 glibc only. Void Linux is not an officially
+supported distribution for the ChatGPT desktop app.
+
+Based on Jason Figueroa's installation guide:
+https://jasonfigueroa.com/writing/chatgpt-desktop-void-linux/
