@@ -1,0 +1,18 @@
+case "${ACTION}" in
+post)
+	chown root:root opt/1Password/chrome-sandbox
+	chmod 4755 opt/1Password/chrome-sandbox
+	chown root:onepassword opt/1Password/1Password-BrowserSupport
+	chmod 2755 opt/1Password/1Password-BrowserSupport
+	chown root:onepassword-mcp opt/1Password/1password-mcp opt/1Password/pam-mcp
+	chmod 2755 opt/1Password/1password-mcp opt/1Password/pam-mcp
+
+	# Match upstream's policy: the first ten users with four-digit UIDs.
+	policy_owners="$(awk -F: '$3 ~ /^[0-9][0-9][0-9][0-9]$/ && count++ < 10 {
+		printf "unix-user:%s ", $1
+	}' etc/passwd)"
+	sed "s|\${POLICY_OWNERS}|${policy_owners}|g" \
+		opt/1Password/com.1password.1Password.policy.tpl \
+		> usr/share/polkit-1/actions/com.1password.1Password.policy
+	;;
+esac

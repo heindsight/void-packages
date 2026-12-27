@@ -1,0 +1,77 @@
+# Template file for '1password'
+pkgname=1password
+version=8.12.50
+revision=1
+archs="x86_64 aarch64"
+hostmakedepends="gnupg"
+depends="dbus gtk+3 polkit xdg-utils"
+short_desc="Password manager"
+maintainer="Orphaned <orphan@voidlinux.org>"
+license="custom:Proprietary"
+homepage="https://1password.com"
+
+case "$XBPS_TARGET_MACHINE" in
+	x86_64)
+		_arch=x64
+		checksum="d39d87831d254da417a82d490721df63ce6e61609c2cc56c99ca8c9eb714626f
+		 e50633eacc13d6cb6250d5f11ca7d384c136bd498218d564521ef0d319d9ee2b"
+		;;
+	aarch64)
+		_arch=arm64
+		checksum="95dc0cca19394233bb3bcae51e9081f1c7fec7c7998742da8acc829cae06e95c
+		 09dd66d444e6572d43a46f48c0b4dabf38ed1a8c6a0da5247b1eef8f1b1d3ac8"
+		;;
+esac
+
+_archive="1password-${version}.${_arch}.tar.gz"
+distfiles="https://downloads.1password.com/linux/tar/stable/${XBPS_TARGET_MACHINE}/${_archive}
+ https://downloads.1password.com/linux/tar/stable/${XBPS_TARGET_MACHINE}/${_archive}.sig
+ https://downloads.1password.com/linux/keys/1password.asc"
+checksum+=" f39e7dd9dedc581ced85732832f217e0de5860a3b80279b5af4bc7c6d8157bae"
+skip_extraction="${_archive}.sig 1password.asc"
+repository=nonfree
+restricted=yes
+nostrip=yes
+noshlibprovides=yes
+conf_files="/etc/1password/custom_allowed_browsers"
+mutable_files="/usr/share/polkit-1/actions/com.1password.1Password.policy"
+# These names are checked by the proprietary helpers; do not prefix them with _.
+system_groups="onepassword onepassword-mcp"
+
+post_extract() {
+	local distdir="${XBPS_SRCDISTDIR}/${pkgname}-${version}"
+	local keydir="$(mktemp -d)"
+
+	# The signing key is pinned by its distfile checksum. Use an isolated keyring.
+	gpg --no-options --homedir "$keydir" --batch --dearmor \
+		--output "$keydir/1password.gpg" "$distdir/1password.asc"
+	gpgv --homedir "$keydir" --keyring "$keydir/1password.gpg" \
+		"$distdir/${_archive}.sig" "$distdir/${_archive}"
+	rm -r "$keydir"
+}
+
+do_install() {
+	vmkdir opt/1Password
+	vcopy "*" opt/1Password
+	# XBPS handles installation, removal and cache updates.
+	rm ${DESTDIR}/opt/1Password/{after-install,after-remove,install,install_biometrics_policy}.sh
+
+	vmkdir usr/bin
+	ln -s /opt/1Password/1password ${DESTDIR}/usr/bin/1password
+	ln -s /opt/1Password/1password-mcp ${DESTDIR}/usr/bin/1password-mcp
+	ln -s /opt/1Password/1password-mcp ${DESTDIR}/opt/1Password/onepassword-mcp
+
+	vmkdir usr/share/icons
+	vcopy "resources/icons/*" usr/share/icons
+	vinstall resources/com.onepassword.OnePassword.desktop 644 usr/share/applications
+	rm -r ${DESTDIR}/opt/1Password/resources/icons
+	rm ${DESTDIR}/opt/1Password/resources/com.onepassword.OnePassword.desktop
+
+	vinstall resources/custom_allowed_browsers 644 etc/1password
+	vinstall resources/custom_allowed_browsers 644 usr/share/doc/1password/examples
+	# INSTALL fills in the policy owners using the target system's passwd file.
+	vinstall com.1password.1Password.policy.tpl 644 usr/share/polkit-1/actions \
+		com.1password.1Password.policy
+	vinstall ${FILESDIR}/06-1password-dbus.sh 644 etc/runit/core-services
+	vlicense ${FILESDIR}/EULA
+}

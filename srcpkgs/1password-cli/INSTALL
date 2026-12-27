@@ -1,0 +1,6 @@
+case "${ACTION}" in
+post)
+	chown root:onepassword-cli usr/bin/op
+	chmod 2755 usr/bin/op
+	;;
+esac
